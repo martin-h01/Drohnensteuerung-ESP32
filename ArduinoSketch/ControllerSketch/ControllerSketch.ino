@@ -56,19 +56,47 @@ void onDisconnectedController(ControllerPtr ctl) {
 void processGamepad(ControllerPtr ctl) {
   lastUpdateTime = millis(); // Aktualisiere den Zeitstempel
 
-  // Lese den Wert der R2-Taste (Bremswert) und setze volle PWM-Skala (0–255)
-  //int motorSpeed = ctl->brake() > 0 ? map(ctl->brake(), 0, 1023, 0, 255) : 0;
-  int motorSpeed = (ctl->buttons() & 0x0080) ? 255 : 0;
+  // Gassteuerung (RT-Taste, analog)
+  int rtValue = ctl->buttons() & 0x0080; // RT-Taste Wert (0-255)
+  int motorSpeed = map(rtValue, 0, 255, 0, 255); // Proportionale Umrechnung
+
+  // Wenn die RT-Taste nicht gedrückt ist, stoppe die Motoren
+  if (rtValue == 0) {
+    stopMotors();
+    return;
+  }
+
+  // Lese die X- und Y-Achse des linken Analogsticks
+  int axisX = ctl->axisX();  // -511 bis 511
+  int axisY = ctl->axisY();  // -511 bis 511
+
+  // Mappings für die Motoren basierend auf dem Stick (Skalierung -255 bis 255)
+  int motorSpeed1 = motorSpeed + map(axisY, -511, 511, -255, 255) - map(axisX, -511, 511, -255, 255);
+  int motorSpeed2 = motorSpeed + map(axisY, -511, 511, -255, 255) + map(axisX, -511, 511, -255, 255);
+  int motorSpeed3 = motorSpeed - map(axisY, -511, 511, -255, 255) + map(axisX, -511, 511, -255, 255);
+  int motorSpeed4 = motorSpeed - map(axisY, -511, 511, -255, 255) - map(axisX, -511, 511, -255, 255);
+
+  // Begrenzung der Werte auf den Bereich 0 bis 255
+  motorSpeed1 = constrain(motorSpeed1, 0, 255);
+  motorSpeed2 = constrain(motorSpeed2, 0, 255);
+  motorSpeed3 = constrain(motorSpeed3, 0, 255);
+  motorSpeed4 = constrain(motorSpeed4, 0, 255);
 
   // Debug-Ausgabe für Motorsteuerung
-  Serial.print("Motor speed set to: ");
-  Serial.println(motorSpeed);
+  Serial.print("Motor 1 Speed: ");
+  Serial.print(motorSpeed1);
+  Serial.print(" Motor 2 Speed: ");
+  Serial.print(motorSpeed2);
+  Serial.print(" Motor 3 Speed: ");
+  Serial.print(motorSpeed3);
+  Serial.print(" Motor 4 Speed: ");
+  Serial.println(motorSpeed4);
 
-  // Setze die PWM für alle Motoren
-  ledcWrite(pwmChannel1, motorSpeed);
-  ledcWrite(pwmChannel2, motorSpeed);
-  ledcWrite(pwmChannel3, motorSpeed);
-  ledcWrite(pwmChannel4, motorSpeed);
+  // Setze die PWM für alle Motoren basierend auf der Bewegung
+  ledcWrite(pwmChannel1, motorSpeed1);
+  ledcWrite(pwmChannel2, motorSpeed2);
+  ledcWrite(pwmChannel3, motorSpeed3);
+  ledcWrite(pwmChannel4, motorSpeed4);
 }
 
 void setup() {
@@ -111,9 +139,7 @@ void loop() {
   delay(10); // Stabilisierung
 }
 
-
 /*
 http://drazzy.com/package_drazzy.com_index.json
 https://raw.githubusercontent.com/ricardoquesada/esp32-arduino-lib-builder/master/bluepad32_files/package_esp32_bluepad32_index.json
-lamgsam gas geben ansonsten unerwünschtes verhalten der Rotoren
 */
