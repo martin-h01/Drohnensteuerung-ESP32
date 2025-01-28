@@ -70,11 +70,16 @@ void processGamepad(ControllerPtr ctl) {
   int axisX = ctl->axisX();  // -511 bis 511
   int axisY = ctl->axisY();  // -511 bis 511
 
-  // Mappings für die Motoren basierend auf dem Stick (Skalierung -255 bis 255)
-  int motorSpeed1 = motorSpeed + map(axisY, -511, 511, -255, 255) - map(axisX, -511, 511, -255, 255);
-  int motorSpeed2 = motorSpeed + map(axisY, -511, 511, -255, 255) + map(axisX, -511, 511, -255, 255);
-  int motorSpeed3 = motorSpeed - map(axisY, -511, 511, -255, 255) + map(axisX, -511, 511, -255, 255);
-  int motorSpeed4 = motorSpeed - map(axisY, -511, 511, -255, 255) - map(axisX, -511, 511, -255, 255);
+  // Berechne den Reduktionsfaktor basierend auf der Stick-Bewegung
+  float reductionX = abs(axisX) / 511.0;  // Faktor von 0 bis 1
+  float reductionY = abs(axisY) / 511.0;  // Faktor von 0 bis 1
+  float reductionFactor = max(reductionX, reductionY); // Nimm den höheren Wert der beiden Achsen
+
+  // Berechne die Motorengeschwindigkeiten basierend auf der RT-Taste und der Stick-Bewegung
+  int motorSpeed1 = motorSpeed - (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) - (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
+  int motorSpeed2 = motorSpeed - (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) + (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
+  int motorSpeed3 = motorSpeed + (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) - (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
+  int motorSpeed4 = motorSpeed + (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) + (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
 
   // Begrenzung der Werte auf den Bereich 0 bis 255
   motorSpeed1 = constrain(motorSpeed1, 0, 255);
@@ -138,6 +143,7 @@ void loop() {
 
   delay(10); // Stabilisierung
 }
+
 
 /*
 http://drazzy.com/package_drazzy.com_index.json
