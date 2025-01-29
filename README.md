@@ -1,5 +1,5 @@
 # 🚁 Drohnenprojekt  
-
+---
 ## 📌 Projektübersicht  
 
 Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neugier und dem Wunsch, technische Fähigkeiten in verschiedenen Bereichen wie Mechanik, Elektronik und Programmierung praktisch anzuwenden. Da uns Softwareprojekte in letzter Zeit häufiger begegnet sind, wollten wir uns einer Hardware-Herausforderung widmen, die sowohl spannend als auch lehrreich ist. Die Entwicklung einer Minidrohne bietet viele interessante Aspekte: Von der Konstruktion des Rahmens über die Auswahl und Integration der Komponenten bis hin zur Entwicklung der Flugsteuerungssoftware.  
