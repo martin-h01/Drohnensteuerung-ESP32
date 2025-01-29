@@ -1,41 +1,32 @@
-# This file is a template, and might need editing before it works on your project.
-# You can copy and paste this template into a new `.gitlab-ci.yml` file.
-# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
-#
-# To contribute improvements to CI/CD templates, please follow the Development guide at:
-# https://docs.gitlab.com/ee/development/cicd/templates.html
-# This specific template is located at:
-# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/C++.gitlab-ci.yml
+stages:
+  - syntax_check
+  - compile
 
-# use the official gcc image, based on debian
-# can use versions as well, like gcc:5.2
-# see https://hub.docker.com/_/gcc/
+variables:
+  ARDUINO_BOARD: "esp32:esp32:esp32_bluepad32"
+  SKETCH_PATH: "ArduinoSketch/ControllerSketch"
+  SKETCH_FILE: "ControllerSketch.ino"
 
-image: gcc
+before_script:
+  - apt-get update && apt-get install -y arduino-cli
+  - arduino-cli core update-index
+  - arduino-cli core install esp32:esp32
 
-build:
-  stage: build
-  # instead of calling g++ directly you can also use some build toolkit like make
-  # install the necessary build tools when needed
-  # before_script:
-  #   - apt update && apt -y install make autoconf
+# ✅ Syntax-Check (prüft auf Fehler im Code)
+syntax_check:
+  stage: syntax_check
   script:
-    - g++ helloworld.cpp -o mybinary
+    - arduino-cli compile --fqbn $ARDUINO_BOARD --warnings=all "$CI_PROJECT_DIR/$SKETCH_PATH/$SKETCH_FILE"
+  only:
+    - development
+
+# ✅ Kompilieren für ESP32 Bluepad32 (DOIT ESP32 DEVKIT V1)
+compile:
+  stage: compile
+  script:
+    - arduino-cli compile --fqbn $ARDUINO_BOARD --output-dir build "$CI_PROJECT_DIR/$SKETCH_PATH/$SKETCH_FILE"
   artifacts:
     paths:
-      - mybinary
-      # depending on your build setup it's most likely a good idea to cache outputs to reduce the build time
-      # cache:
-      #   paths:
-      #     - "*.o"
-
-# run tests using the binary built before
-test:
-  stage: test
-  script:
-    - ./runmytests.sh
-
-deploy:
-  stage: deploy
-  script: echo "Define your deployment script!"
-  environment: production
+      - build/
+  only:
+    - development
