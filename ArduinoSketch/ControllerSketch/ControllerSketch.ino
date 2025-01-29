@@ -1,10 +1,15 @@
 #include <Bluepad32.h>
 
 // PIN CONNECTIONS
-#define MOTOR_PIN1 15 // Motor 1 an Pin 15
-#define MOTOR_PIN2 16 // Motor 2 an Pin 16
-#define MOTOR_PIN3 13 // Motor 3 an Pin 13
-#define MOTOR_PIN4 12 // Motor 4 an Pin 12
+#define MOTOR_PIN1 15 // Motor 1 an Pin 15 vl
+#define MOTOR_PIN2 16 // Motor 2 an Pin 16 ul
+#define MOTOR_PIN3 13 // Motor 3 an Pin 13 vr
+#define MOTOR_PIN4 12 // Motor 4 an Pin 12 ur
+
+//    ^
+// 15   13
+// 16   12
+
 
 // PWM-Einstellungen
 int pwmChannel1 = 0;
@@ -15,10 +20,20 @@ int pwmFrequency = 5000;
 int pwmResolution = 8;
 
 // Failsafe-Einstellungen
-unsigned long lastUpdateTime = 0; // Zeitstempel der letzten Controller-Aktivität
-const unsigned long failsafeTimeout = 20000; // Timeout für Failsafe in Millisekunden
+unsigned long lastUpdateTime = 0; 
+const unsigned long failsafeTimeout = 20000; 
 
+// Controller- und Hold-Modus-Variablen
 ControllerPtr myControllers[BP32_MAX_GAMEPADS];
+bool holdMode = false;
+int heldMotorSpeed = 0;
+
+const int STICK_DRIFT_THRESHOLD = 50;  // Adjust based on your controller drift level
+
+// Store last known neutral stick values when entering hold mode
+int lastAxisX = 0;
+int lastAxisY = 0;
+
 
 // Funktion, um die Motoren zu stoppen
 void stopMotors() {
@@ -49,84 +64,116 @@ void onDisconnectedController(ControllerPtr ctl) {
       break;
     }
   }
-  stopMotors(); // Stoppe die Motoren sofort bei Trennung
+  stopMotors(); 
 }
 
 // Funktion zur Verarbeitung der Gamepad-Eingaben
 void processGamepad(ControllerPtr ctl) {
-  lastUpdateTime = millis(); // Aktualisiere den Zeitstempel
-
-  // Gassteuerung (RT-Taste, analog)
-  int rtValue = ctl->buttons() & 0x0080; // RT-Taste Wert (0-255)
-  int motorSpeed = map(rtValue, 0, 255, 0, 255); // Proportionale Umrechnung
-
-  // Wenn die RT-Taste nicht gedrückt ist, stoppe die Motoren
-  if (rtValue == 0) {
-    stopMotors();
-    return;
-  }
+  lastUpdateTime = millis();
 
   // Lese die X- und Y-Achse des linken Analogsticks
   int axisX = ctl->axisX();  // -511 bis 511
   int axisY = ctl->axisY();  // -511 bis 511
 
-  // Berechne den Reduktionsfaktor basierend auf der Stick-Bewegung
-  float reductionX = abs(axisX) / 511.0;  // Faktor von 0 bis 1
-  float reductionY = abs(axisY) / 511.0;  // Faktor von 0 bis 1
-  float reductionFactor = max(reductionX, reductionY); // Nimm den höheren Wert der beiden Achsen
+  // Prüfe, ob die Y-Taste gedrückt wurde
+  bool yPressed = (ctl->buttons() & 0x0008);
 
-  // Berechne die Motorengeschwindigkeiten basierend auf der RT-Taste und der Stick-Bewegung
-  int motorSpeed1 = motorSpeed - (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) - (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
-  int motorSpeed2 = motorSpeed - (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) + (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
-  int motorSpeed3 = motorSpeed + (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) - (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
-  int motorSpeed4 = motorSpeed + (int)(reductionFactor * map(axisY, -511, 511, -255, 255)) + (int)(reductionFactor * map(axisX, -511, 511, -255, 255));
+  // Prüfe, ob die RT-Taste gedrückt wurde
+  int rtPressed = ctl->buttons() & 0x0080;
+  int motorSpeed = map(ctl->throttle(), 0, 1023, 0, 255);
 
-  // Begrenzung der Werte auf den Bereich 0 bis 255
-  motorSpeed1 = constrain(motorSpeed1, 0, 255);
-  motorSpeed2 = constrain(motorSpeed2, 0, 255);
-  motorSpeed3 = constrain(motorSpeed3, 0, 255);
-  motorSpeed4 = constrain(motorSpeed4, 0, 255);
+  // **Hold-Modus aktivieren, wenn Y-Taste gedrückt wird**
+  if (yPressed && !holdMode) {
+    holdMode = true;
+    heldMotorSpeed = motorSpeed;
+    lastAxisX = axisX;
+    lastAxisY = axisY;
+    Serial.println("Hold-Modus aktiviert: Motoren drehen weiter");
+  }
 
-  // Debug-Ausgabe für Motorsteuerung
-  Serial.print("Motor 1 Speed: ");
-  Serial.print(motorSpeed1);
-  Serial.print(" Motor 2 Speed: ");
-  Serial.print(motorSpeed2);
-  Serial.print(" Motor 3 Speed: ");
-  Serial.print(motorSpeed3);
-  Serial.print(" Motor 4 Speed: ");
-  Serial.println(motorSpeed4);
+  // **Falls Hold-Modus aktiv ist, Motor-Speed konstant halten**
+  if (holdMode) {
+    motorSpeed = heldMotorSpeed;
+  }
+
+  // **Falls neuer Input erkannt wird, Hold-Modus beenden**
+  if (holdMode && !yPressed) {
+    int deltaX = abs(axisX - lastAxisX);
+    int deltaY = abs(axisY - lastAxisY);
+    
+    bool significantMovement = (deltaX > STICK_DRIFT_THRESHOLD || deltaY > STICK_DRIFT_THRESHOLD);
+    
+    if (significantMovement || (ctl->buttons() & ~0x0008)) {
+      holdMode = false;
+      heldMotorSpeed = 0;
+      Serial.println("Neuer Input erkannt: Hold-Modus deaktiviert");
+    }
+  }
+
+  // **Falls RT-Taste wieder gedrückt wird, übernehme RT-Speed**
+  if (!holdMode && rtPressed > 0) {
+    heldMotorSpeed = motorSpeed;
+  }
+
+  // Motoren werden maximal um 30% reduziert
+  // Später anpassen
+  float maxReduction = 1 - 0.3;
+
+  // axisX (-511 - 512)
+  float rightSpeed = (axisX >= 0) ? map(axisX, 0, 512, 1.0, maxReduction) : 1.0;
+  float leftSpeed  = (axisX <  0) ? map(axisX, -511, 0, 1.0, maxReduction) : 1.0;
+
+  // axisY (-511 - 512)
+  float upSpeed    = (axisY >= 0) ? map(axisY, 0, 512, 1.0, maxReduction) : 1.0;
+  float downSpeed  = (axisY <  0) ? map(axisY, -511, 0, 1.0, maxReduction) : 1.0;
+
+  //    ^
+  // m1   m3
+  // m2   m4
+  // Je nach dem wo die Motoren platziert sind, speed multiplikation angepasst werden (130-133)
+  int motorSpeed1 = motorSpeed * leftSpeed * upSpeed;
+  int motorSpeed2 = motorSpeed * leftSpeed * downSpeed;
+  int motorSpeed3 = motorSpeed * rightSpeed * upSpeed;
+  int motorSpeed4 = motorSpeed * rightSpeed * downSpeed;
+
 
   // Setze die PWM für alle Motoren basierend auf der Bewegung
   ledcWrite(pwmChannel1, motorSpeed1);
   ledcWrite(pwmChannel2, motorSpeed2);
   ledcWrite(pwmChannel3, motorSpeed3);
   ledcWrite(pwmChannel4, motorSpeed4);
+
+  // Debug-Ausgabe für Motorsteuerung
+  Serial.print("Motor Speed (Hold-Modus ");
+  Serial.print(holdMode ? "aktiv" : "inaktiv");
+  Serial.print("): ");
+  Serial.println(motorSpeed);
 }
 
+// Setup-Funktion
 void setup() {
-  // Definiere die PWM-Kanäle
+  Serial.begin(921600);
+  
+  // Initialisiere die PWM-Kanäle
   ledcSetup(pwmChannel1, pwmFrequency, pwmResolution);
   ledcSetup(pwmChannel2, pwmFrequency, pwmResolution);
   ledcSetup(pwmChannel3, pwmFrequency, pwmResolution);
   ledcSetup(pwmChannel4, pwmFrequency, pwmResolution);
 
-  // Verbinde PWM-Kanäle mit Pins
   ledcAttachPin(MOTOR_PIN1, pwmChannel1);
   ledcAttachPin(MOTOR_PIN2, pwmChannel2);
   ledcAttachPin(MOTOR_PIN3, pwmChannel3);
   ledcAttachPin(MOTOR_PIN4, pwmChannel4);
 
-  Serial.begin(921600); // Serieller Monitor für Debugging
-  Serial.println("Setup complete");
-
-  // Bluepad32 initialisieren und Callbacks setzen
+  // Bluepad32 initialisieren
   BP32.setup(&onConnectedController, &onDisconnectedController);
-  BP32.forgetBluetoothKeys(); // Lösche alte Verbindungen
+  BP32.forgetBluetoothKeys();
+
+  Serial.println("Setup complete");
 }
 
+// Loop-Funktion
 void loop() {
-  // Bluetooth-Daten aktualisieren
   if (BP32.update()) {
     for (auto ctl : myControllers) {
       if (ctl && ctl->isConnected()) {
@@ -135,13 +182,13 @@ void loop() {
     }
   }
 
-  // Überprüfe, ob der Failsafe-Timeout überschritten wurde
+  // Überprüfe den Failsafe-Timeout
   if (millis() - lastUpdateTime > failsafeTimeout) {
     Serial.println("Failsafe triggered, stopping motors...");
-    stopMotors(); // Stoppe Motoren, wenn keine Daten empfangen werden
+    stopMotors();
   }
 
-  delay(10); // Stabilisierung
+  delay(10);
 }
 
 
