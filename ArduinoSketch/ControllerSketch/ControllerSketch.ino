@@ -117,24 +117,37 @@ void processGamepad(ControllerPtr ctl) {
 
   // Motoren werden maximal um 30% reduziert
   // Später anpassen
-  float maxReduction = 1 - 0.3;
+  double maxReduction = 1 - 0.3;
 
   // axisX (-511 - 512)
-  float rightSpeed = (axisX >= 0) ? map(axisX, 0, 512, 1.0, maxReduction) : 1.0;
-  float leftSpeed  = (axisX <  0) ? map(axisX, -511, 0, 1.0, maxReduction) : 1.0;
+  double rightSpeed = (axisX >= 0) ? mapDouble((double)axisX, 0.0, 512.0, 1.0, maxReduction) : 1.0;
+  double leftSpeed  = (axisX <  0) ? mapDouble((double)axisX, 0.0, -511.0, 1.0, maxReduction) : 1.0;
 
   // axisY (-511 - 512)
-  float upSpeed    = (axisY >= 0) ? map(axisY, 0, 512, 1.0, maxReduction) : 1.0;
-  float downSpeed  = (axisY <  0) ? map(axisY, -511, 0, 1.0, maxReduction) : 1.0;
+  double upSpeed   = (axisY <  0) ? mapDouble((double)axisY, 0.0, -511.0, 1.0, maxReduction) : 1.0;
+  double downSpeed = (axisY >= 0) ? mapDouble((double)axisY, 0.0, 512.0, 1.0, maxReduction) : 1.0;
 
   //    ^
   // m1   m3
   // m2   m4
+
   // Je nach dem wo die Motoren platziert sind, speed multiplikation angepasst werden (130-133)
-  int motorSpeed1 = motorSpeed * leftSpeed * upSpeed;
-  int motorSpeed2 = motorSpeed * leftSpeed * downSpeed;
-  int motorSpeed3 = motorSpeed * rightSpeed * upSpeed;
-  int motorSpeed4 = motorSpeed * rightSpeed * downSpeed;
+  int motorSpeed1 = (double)motorSpeed * leftSpeed * upSpeed;
+  int motorSpeed2 = (double)motorSpeed * leftSpeed * downSpeed;
+  int motorSpeed3 = (double)motorSpeed * rightSpeed * upSpeed;
+  int motorSpeed4 = (double)motorSpeed * rightSpeed * downSpeed;
+
+  //Serial.printf("axisX: %d, axisY: %d ", axisX, axisY);
+  Serial.printf("Left: %.2f, Up: %.2f, Down: %.2f, Right: %.2f\n", leftSpeed, upSpeed, downSpeed, rightSpeed);
+
+
+
+
+  
+  //int motorSpeed1 = motorSpeed; //hr
+  //int motorSpeed2 = motorSpeed; //vr
+  //int motorSpeed3 = motorSpeed; //hl
+  //int motorSpeed4 = motorSpeed; //vl
 
 
   // Setze die PWM für alle Motoren basierend auf der Bewegung
@@ -191,6 +204,9 @@ void loop() {
   delay(10);
 }
 
+double mapDouble(double x, double in_min, double in_max, double out_min, double out_max) {
+  return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+}
 
 /*
 http://drazzy.com/package_drazzy.com_index.json
