@@ -1,13 +1,5 @@
 #include <Bluepad32.h>
 
-/*
-// PIN CONNECTIONS
-#define MOTOR_PIN1 15 // Motor 1 an Pin 15 vl
-#define MOTOR_PIN2 16 // Motor 2 an Pin 16 ul
-#define MOTOR_PIN3 13 // Motor 3 an Pin 13 vr
-#define MOTOR_PIN4 12 // Motor 4 an Pin 12 ur
-*/
-
 // PIN CONNECTIONS
 #define MOTOR_PIN1 15 // Motor 1 an Pin 15 vl
 #define MOTOR_PIN2 22 // Motor 2 an Pin 22 ul
@@ -15,9 +7,9 @@
 #define MOTOR_PIN4 32 // Motor 4 an Pin 34 ur
  
 
-//    ^
+//    ^ ->  USB - Port
 // 15   13
-// 16   12
+// 32   22
 
 
 // PWM-Einstellungen
