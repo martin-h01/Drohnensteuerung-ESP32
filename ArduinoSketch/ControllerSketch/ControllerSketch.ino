@@ -1,192 +1,187 @@
+#include <WiFi.h>
+#include <AsyncTCP.h>
+#include <ESPAsyncWebServer.h>
 #include <Bluepad32.h>
 
+// WLAN-Zugangsdaten
+const char* ssid = "DeineSSID";   // ⚠️ Ersetze mit deiner WLAN-SSID
+const char* password = "DeinPasswort"; // ⚠️ Ersetze mit deinem WLAN-Passwort
+
+// Webserver & WebSocket
+AsyncWebServer server(80);
+AsyncWebSocket ws("/ws");
+
 // PIN CONNECTIONS
-#define MOTOR_PIN1 15 // Motor 1 an Pin 15 vl
-#define MOTOR_PIN2 22 // Motor 2 an Pin 22 ul
-#define MOTOR_PIN3 13 // Motor 3 an Pin 13 vr
-#define MOTOR_PIN4 32 // Motor 4 an Pin 34 ur
- 
-
-//    ^ ->  USB - Port
-// 15   13
-// 32   22
-
+#define MOTOR_PIN1 15 // Motor 1: vorne links (vl)
+#define MOTOR_PIN2 22 // Motor 2: unten links (ul)
+#define MOTOR_PIN3 13 // Motor 3: vorne rechts (vr)
+#define MOTOR_PIN4 32 // Motor 4: unten rechts (ur)
 
 // PWM-Einstellungen
-int pwmChannel1 = 0;
-int pwmChannel2 = 1;
-int pwmChannel3 = 2;
-int pwmChannel4 = 3;
-int pwmFrequency = 5000;
-int pwmResolution = 8;
+int pwmChannel1 = 0, pwmChannel2 = 1, pwmChannel3 = 2, pwmChannel4 = 3;
+int pwmFrequency = 5000, pwmResolution = 8;
 
-// Failsafe-Einstellungen
-unsigned long lastUpdateTime = 0; 
-const unsigned long failsafeTimeout = 20000; 
+unsigned long lastUpdateTime = 0;
+const unsigned long failsafeTimeout = 20000;
+unsigned long lastHeartbeat = 0;
 
-// Controller- und Hold-Modus-Variablen
+// Controller & Hold-Modus
 ControllerPtr myControllers[BP32_MAX_GAMEPADS];
 bool holdMode = false;
 int heldMotorSpeed = 0;
 
-const int STICK_DRIFT_THRESHOLD = 50;  // Adjust based on your controller drift level
+const int STICK_DRIFT_THRESHOLD = 50;
+int lastAxisX = 0, lastAxisY = 0;
 
-// Store last known neutral stick values when entering hold mode
-int lastAxisX = 0;
-int lastAxisY = 0;
+// **Hilfsfunktion: Map für Double-Werte**
+double mapDouble(double x, double in_min, double in_max, double out_min, double out_max) {
+  return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+}
 
+// **Log-Funktion (WebSocket & Serial)**
+void logMessage(const String &msg) {
+  Serial.println(msg);
+  ws.textAll(msg);
+}
 
-// Funktion, um die Motoren zu stoppen
+// **Motoren stoppen**
 void stopMotors() {
   ledcWrite(pwmChannel1, 0);
   ledcWrite(pwmChannel2, 0);
   ledcWrite(pwmChannel3, 0);
   ledcWrite(pwmChannel4, 0);
-  Serial.println("Motors stopped");
+  logMessage("🚨 Motors stopped!");
 }
 
-// Funktion, die aufgerufen wird, wenn ein Controller verbunden wird
+// **Controller-Callback: Verbunden**
 void onConnectedController(ControllerPtr ctl) {
   for (int i = 0; i < BP32_MAX_GAMEPADS; i++) {
     if (myControllers[i] == nullptr) {
       myControllers[i] = ctl;
-      Serial.println("Controller connected");
+      logMessage("🎮 Controller connected!");
       break;
     }
   }
 }
 
-// Funktion, die aufgerufen wird, wenn ein Controller getrennt wird
+// **Controller-Callback: Getrennt**
 void onDisconnectedController(ControllerPtr ctl) {
   for (int i = 0; i < BP32_MAX_GAMEPADS; i++) {
     if (myControllers[i] == ctl) {
       myControllers[i] = nullptr;
-      Serial.println("Controller disconnected");
+      logMessage("⚠️ Controller disconnected!");
+      stopMotors();
       break;
     }
   }
-  stopMotors(); 
 }
 
-// Funktion zur Verarbeitung der Gamepad-Eingaben
+// **Controller-Verarbeitung**
 void processGamepad(ControllerPtr ctl) {
   lastUpdateTime = millis();
 
-  // Lese die X- und Y-Achse des linken Analogsticks
-  int axisX = ctl->axisX();  // -511 bis 511
-  int axisY = ctl->axisY();  // -511 bis 511
+  int axisX = ctl->axisX();  
+  int axisY = ctl->axisY();  
+  logMessage("🎮 Analog Stick: X=" + String(axisX) + ", Y=" + String(axisY));
 
-  // Prüfe, ob die Y-Taste gedrückt wurde
   bool yPressed = (ctl->buttons() & 0x0008);
 
-  // Prüfe, ob die RT-Taste gedrückt wurde
-  int rtPressed = ctl->buttons() & 0x0080;
-  int motorSpeed = map(ctl->throttle(), 0, 1023, 0, 255);
+  int throttleVal = ctl->throttle();
+  int motorSpeed = map(throttleVal, 0, 1023, 0, 255);
 
-  // **Hold-Modus aktivieren, wenn Y-Taste gedrückt wird**
+  // **Hold-Modus aktivieren**
   if (yPressed && !holdMode) {
     holdMode = true;
     heldMotorSpeed = motorSpeed;
     lastAxisX = axisX;
     lastAxisY = axisY;
-    Serial.println("Hold-Modus aktiviert: Motoren drehen weiter");
+    logMessage("🔒 Hold mode activated! Speed locked at " + String(heldMotorSpeed));
   }
 
-  // **Falls Hold-Modus aktiv ist, Motor-Speed konstant halten**
+  // **Hold-Modus hält die Geschwindigkeit konstant**
   if (holdMode) {
     motorSpeed = heldMotorSpeed;
   }
 
-  // **Falls neuer Input erkannt wird, Hold-Modus beenden**
-  if (holdMode && !yPressed) {
-    int deltaX = abs(axisX - lastAxisX);
-    int deltaY = abs(axisY - lastAxisY);
-    
-    bool significantMovement = (deltaX > STICK_DRIFT_THRESHOLD || deltaY > STICK_DRIFT_THRESHOLD);
-    
-    if (significantMovement || (ctl->buttons() & ~0x0008)) {
-      holdMode = false;
-      heldMotorSpeed = 0;
-      Serial.println("Neuer Input erkannt: Hold-Modus deaktiviert");
-    }
-  }
-
-  // **Falls RT-Taste wieder gedrückt wird, übernehme RT-Speed**
+  int rtPressed = ctl->buttons() & 0x0080;
   if (!holdMode && rtPressed > 0) {
     heldMotorSpeed = motorSpeed;
   }
 
-  // Motoren werden maximal um 30% reduziert
-  // Später anpassen
-  double maxReduction = 1 - 0.3;
+  // **Motorsteuerung basierend auf Stick & Geschwindigkeit**
+  double leftSpeed  = (axisX <  0) ? mapDouble(axisX, -511.0, 0.0, 0.7, 1.0) : 1.0;
+  double rightSpeed = (axisX >= 0) ? mapDouble(axisX, 0.0, 512.0, 1.0, 0.7) : 1.0;
+  double upSpeed    = (axisY <  0) ? mapDouble(axisY, -511.0, 0.0, 1.0, 0.7) : 1.0;
+  double downSpeed  = (axisY >= 0) ? mapDouble(axisY, 0.0, 512.0, 1.0, 0.7) : 1.0;
 
-  // axisX (-511 - 512)
-  double rightSpeed = (axisX >= 0) ? mapDouble((double)axisX, 0.0, 512.0, 1.0, maxReduction) : 1.0;
-  double leftSpeed  = (axisX <  0) ? mapDouble((double)axisX, 0.0, -511.0, 1.0, maxReduction) : 1.0;
+  int motorSpeed1 = motorSpeed * leftSpeed * upSpeed;
+  int motorSpeed2 = motorSpeed * leftSpeed * downSpeed;
+  int motorSpeed3 = motorSpeed * rightSpeed * upSpeed;
+  int motorSpeed4 = motorSpeed * rightSpeed * downSpeed;
 
-  // axisY (-511 - 512)
-  double upSpeed   = (axisY <  0) ? mapDouble((double)axisY, 0.0, -511.0, 1.0, maxReduction) : 1.0;
-  double downSpeed = (axisY >= 0) ? mapDouble((double)axisY, 0.0, 512.0, 1.0, maxReduction) : 1.0;
+  motorSpeed1 = constrain(motorSpeed1, 0, 255);
+  motorSpeed2 = constrain(motorSpeed2, 0, 255);
+  motorSpeed3 = constrain(motorSpeed3, 0, 255);
+  motorSpeed4 = constrain(motorSpeed4, 0, 255);
 
-  //    ^
-  // m1   m3
-  // m2   m4
-
-  // Je nach dem wo die Motoren platziert sind, speed multiplikation angepasst werden (130-133)
-  int motorSpeed1 = (double)motorSpeed * leftSpeed * upSpeed;
-  int motorSpeed2 = (double)motorSpeed * leftSpeed * downSpeed;
-  int motorSpeed3 = (double)motorSpeed * rightSpeed * upSpeed;
-  int motorSpeed4 = (double)motorSpeed * rightSpeed * downSpeed;
-
-  //Serial.printf("axisX: %d, axisY: %d ", axisX, axisY);
-  Serial.printf("Left: %.2f, Up: %.2f, Down: %.2f, Right: %.2f\n", leftSpeed, upSpeed, downSpeed, rightSpeed);
-
-
-
-
-  
-  //int motorSpeed1 = motorSpeed; //hr
-  //int motorSpeed2 = motorSpeed; //vr
-  //int motorSpeed3 = motorSpeed; //hl
-  //int motorSpeed4 = motorSpeed; //vl
-
-
-  // Setze die PWM für alle Motoren basierend auf der Bewegung
   ledcWrite(pwmChannel1, motorSpeed1);
   ledcWrite(pwmChannel2, motorSpeed2);
   ledcWrite(pwmChannel3, motorSpeed3);
   ledcWrite(pwmChannel4, motorSpeed4);
 
-  // Debug-Ausgabe für Motorsteuerung
-  Serial.print("Motor Speed (Hold-Modus ");
-  Serial.print(holdMode ? "aktiv" : "inaktiv");
-  Serial.print("): ");
-  Serial.println(motorSpeed);
+  logMessage("⚡ Motor Speeds: " + String(motorSpeed1) + ", " + String(motorSpeed2) + ", " + String(motorSpeed3) + ", " + String(motorSpeed4));
 }
 
-// Setup-Funktion
+// **WebSocket-Event**
+void onWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
+  if (type == WS_EVT_CONNECT) {
+    Serial.printf("✅ WebSocket client #%u connected\n", client->id());
+  } else if (type == WS_EVT_DISCONNECT) {
+    Serial.printf("❌ WebSocket client #%u disconnected\n", client->id());
+  }
+}
+
 void setup() {
   Serial.begin(921600);
-  
-  // Initialisiere die PWM-Kanäle
-  ledcSetup(pwmChannel1, pwmFrequency, pwmResolution);
-  ledcSetup(pwmChannel2, pwmFrequency, pwmResolution);
-  ledcSetup(pwmChannel3, pwmFrequency, pwmResolution);
-  ledcSetup(pwmChannel4, pwmFrequency, pwmResolution);
 
-  ledcAttachPin(MOTOR_PIN1, pwmChannel1);
-  ledcAttachPin(MOTOR_PIN2, pwmChannel2);
-  ledcAttachPin(MOTOR_PIN3, pwmChannel3);
-  ledcAttachPin(MOTOR_PIN4, pwmChannel4);
+  WiFi.begin(ssid, password);
+  Serial.print("🌐 Connecting to WiFi");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\n✅ Connected! IP: " + WiFi.localIP().toString());
+  logMessage("🌐 ESP32 connected! IP: " + WiFi.localIP().toString());
 
-  // Bluepad32 initialisieren
+  // **Webserver & WebSocket**
+  ws.onEvent(onWsEvent);
+  server.addHandler(&ws);
+  server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->send_P(200, "text/html", R"rawliteral(
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"><title>ESP32 Log</title></head>
+      <body>
+        <h1>ESP32 Log</h1>
+        <pre id="log"></pre>
+        <script>
+          var ws = new WebSocket('ws://' + location.host + '/ws');
+          ws.onmessage = function(event) {
+            var logElem = document.getElementById('log');
+            logElem.innerHTML = event.data + "\n" + logElem.innerHTML;
+          };
+          setInterval(() => ws.send("ping"), 5000);
+        </script>
+      </body>
+      </html>
+    )rawliteral");
+  });
+  server.begin();
+
   BP32.setup(&onConnectedController, &onDisconnectedController);
   BP32.forgetBluetoothKeys();
-
-  Serial.println("Setup complete");
 }
 
-// Loop-Funktion
 void loop() {
   if (BP32.update()) {
     for (auto ctl : myControllers) {
@@ -196,20 +191,10 @@ void loop() {
     }
   }
 
-  // Überprüfe den Failsafe-Timeout
   if (millis() - lastUpdateTime > failsafeTimeout) {
-    Serial.println("Failsafe triggered, stopping motors...");
+    logMessage("⏳ Failsafe aktiviert, Motoren gestoppt!");
     stopMotors();
   }
 
   delay(10);
 }
-
-double mapDouble(double x, double in_min, double in_max, double out_min, double out_max) {
-  return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
-}
-
-/*
-http://drazzy.com/package_drazzy.com_index.json
-https://raw.githubusercontent.com/ricardoquesada/esp32-arduino-lib-builder/master/bluepad32_files/package_esp32_bluepad32_index.json
-*/
