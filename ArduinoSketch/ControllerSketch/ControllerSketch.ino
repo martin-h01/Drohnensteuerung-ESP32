@@ -78,6 +78,24 @@ void testMotorControl() {
     Serial.println("Motorsteuerungstest abgeschlossen.");
 }
 
+// Funktion zum Testen der Failsafe-Mechanismus
+void testFailsafe() {
+    Serial.println("Starte Failsafe-Test...");
+    Serial.println("Simuliere Signalverlust...");
+    
+    lastUpdateTime = millis() - (failsafeTimeout + 1000); 
+    delay(500); 
+
+    if (millis() - lastUpdateTime > failsafeTimeout) {
+        Serial.println("Failsafe aktiviert! Motoren gestoppt.");
+        stopMotors();
+    } else {
+        Serial.println("Failsafe-Test fehlgeschlagen.");
+    }
+    
+    Serial.println("Failsafe-Test abgeschlossen. Zurück zur normalen Steuerung.");
+}
+
 // Autorisierte MAC-Adresse
 const uint8_t authorizedControllerMAC[6] = {0x00, 0x1A, 0x7D, 0xDA, 0x71, 0x13}; // Beispiel-Adresse
 
@@ -223,7 +241,7 @@ void processGamepad(ControllerPtr ctl) {
 // Setup-Funktion
 void setup() {
   Serial.begin(921600);
-  Serial.println("System ready. Type 't' to run unit tests, 'm' to test motors.");
+  Serial.println("System ready. Type 't' to run unit tests, 'm' to test motors, 'f' to test failsafe.");
   
   // Initialisiere die PWM-Kanäle
   ledcSetup(pwmChannel1, pwmFrequency, pwmResolution);
@@ -260,10 +278,13 @@ void loop() {
             Serial.println("Tests abgeschlossen. Zurück zur normalen Steuerung.");
             runTests = false; // Nach Tests zurück zur normalen Steuerung
         }
-        if (command == 'm') { 
+          if (command == 'm') { 
             testMotorControl(); //Kontrolle der Motoren wird getestet
-        }
-    }
+          }
+            if (command == 'f') {
+              testFailsafe(); Failsafe wird getestet.
+            }
+          }
   if (!runTests) {
   if (BP32.update()) {
     for (auto ctl : myControllers) {
