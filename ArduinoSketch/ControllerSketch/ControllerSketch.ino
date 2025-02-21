@@ -1,5 +1,7 @@
 
 #include <Bluepad32.h>
+#include <AUnit.h>
+using namespace aunit;
 
 // PIN CONNECTIONS
 #define MOTOR_PIN1 15 // Motor 1 an Pin 15 vl
@@ -54,6 +56,26 @@ test(ValidMACAddress) {
 test(InvalidMACAddress) {
     MockController ctl = {{0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC}};
     assertFalse(isAuthorizedController(ctl));
+}
+
+// Funktion zum Testen der Motorsteuerung
+void testMotorControl() {
+    Serial.println("Starte Motorsteuerungstest...");
+    Serial.println("Motoren werden für 2 Sekunden aktiviert...");
+
+    int testSpeed = 150; // Beispiel-PWM-Wert
+    ledcWrite(pwmChannel1, testSpeed);
+    ledcWrite(pwmChannel2, testSpeed);
+    ledcWrite(pwmChannel3, testSpeed);
+    ledcWrite(pwmChannel4, testSpeed);
+
+    delay(2000);
+
+    ledcWrite(pwmChannel1, 0);
+    ledcWrite(pwmChannel2, 0);
+    ledcWrite(pwmChannel3, 0);
+    ledcWrite(pwmChannel4, 0);
+    Serial.println("Motorsteuerungstest abgeschlossen.");
 }
 
 // Autorisierte MAC-Adresse
@@ -201,7 +223,7 @@ void processGamepad(ControllerPtr ctl) {
 // Setup-Funktion
 void setup() {
   Serial.begin(921600);
-  Serial.println("System ready. Type 't' to run unit tests.");
+  Serial.println("System ready. Type 't' to run unit tests, 'm' to test motors.");
   
   // Initialisiere die PWM-Kanäle
   ledcSetup(pwmChannel1, pwmFrequency, pwmResolution);
@@ -237,6 +259,9 @@ void loop() {
             TestRunner::run(); // Führt Tests aus
             Serial.println("Tests abgeschlossen. Zurück zur normalen Steuerung.");
             runTests = false; // Nach Tests zurück zur normalen Steuerung
+        }
+        if (command == 'm') { 
+            testMotorControl(); //Kontrolle der Motoren wird getestet
         }
     }
   if (!runTests) {
