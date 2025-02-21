@@ -1,3 +1,4 @@
+
 #include <Bluepad32.h>
 
 // PIN CONNECTIONS
@@ -31,10 +32,23 @@ int heldMotorSpeed = 0;
 
 const int STICK_DRIFT_THRESHOLD = 50;  // Adjust based on your controller drift level
 
-// Store last known neutral stick values when entering hold mode
+// Speichern der letzten bekannten neutralen Stickwerte beim Eintritt in den Hold-Modus
 int lastAxisX = 0;
 int lastAxisY = 0;
 
+// Autorisierte MAC-Adresse
+const uint8_t authorizedControllerMAC[6] = {0x00, 0x1A, 0x7D, 0xDA, 0x71, 0x13}; // Beispiel-Adresse
+// Funktion zur Überprüfung, ob der Controller autorisiert ist
+
+bool isAuthorizedController(ControllerPtr ctl) {
+    const uint8_t* mac = ctl->getAddress();
+    for (int i = 0; i < 6; i++) {
+        if (mac[i] != authorizedControllerMAC[i]) {
+            return false;
+        }
+    }
+    return true;
+} 
 
 // Funktion, um die Motoren zu stoppen
 void stopMotors() {
@@ -47,12 +61,18 @@ void stopMotors() {
 
 // Funktion, die aufgerufen wird, wenn ein Controller verbunden wird
 void onConnectedController(ControllerPtr ctl) {
+  if (isAuthorizedController(ctl)) {
   for (int i = 0; i < BP32_MAX_GAMEPADS; i++) {
     if (myControllers[i] == nullptr) {
       myControllers[i] = ctl;
       Serial.println("Controller connected");
       break;
     }
+  }
+}
+else {
+        Serial.println("Unauthorized controller attempted to connect");
+        ctl->disconnect(); //Trennen des nicht autorisierten Controllers
   }
 }
 
