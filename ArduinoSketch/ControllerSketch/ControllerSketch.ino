@@ -32,21 +32,45 @@ int heldMotorSpeed = 0;
 
 const int STICK_DRIFT_THRESHOLD = 50;  // Adjust based on your controller drift level
 
+bool runTests = false;
+
 // Speichern der letzten bekannten neutralen Stickwerte beim Eintritt in den Hold-Modus
 int lastAxisX = 0;
 int lastAxisY = 0;
 
+// Unit-Tests für MAC-Adressprüfung
+struct MockController {
+    uint8_t mac[6];
+    const uint8_t* getAddress() { return mac; }
+};
+
+//Test für valide MAC-Adresse
+test(ValidMACAddress) {
+    MockController ctl = {{0x00, 0x1A, 0x7D, 0xDA, 0x71, 0x13}};
+    assertTrue(isAuthorizedController(ctl));
+}
+
+//Test für invalide MAC-Adresse
+test(InvalidMACAddress) {
+    MockController ctl = {{0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC}};
+    assertFalse(isAuthorizedController(ctl));
+}
+
 // Autorisierte MAC-Adresse
 const uint8_t authorizedControllerMAC[6] = {0x00, 0x1A, 0x7D, 0xDA, 0x71, 0x13}; // Beispiel-Adresse
-// Funktion zur Überprüfung, ob der Controller autorisiert ist
 
+// Funktion zur Überprüfung, ob der Controller autorisiert ist
 bool isAuthorizedController(ControllerPtr ctl) {
     const uint8_t* mac = ctl->getAddress();
+    Serial.print("Checking MAC Address: ");
     for (int i = 0; i < 6; i++) {
+        Serial.printf("%02X:", mac[i]);
         if (mac[i] != authorizedControllerMAC[i]) {
+            Serial.println(" -> Unauthorized!");
             return false;
         }
     }
+    Serial.println(" -> Authorized!");
     return true;
 } 
 
@@ -177,6 +201,7 @@ void processGamepad(ControllerPtr ctl) {
 // Setup-Funktion
 void setup() {
   Serial.begin(921600);
+  Serial.println("System ready. Type 't' to run unit tests.");
   
   // Initialisiere die PWM-Kanäle
   ledcSetup(pwmChannel1, pwmFrequency, pwmResolution);
@@ -194,10 +219,27 @@ void setup() {
   BP32.forgetBluetoothKeys();
 
   Serial.println("Setup complete");
+
+   if (runTests) { //wenn runTests = True --> Unittests werden ausgeführt
+        Serial.println("Running unit tests...");
+        TestRunner::run();
+    }
 }
 
 // Loop-Funktion
 void loop() {
+  // Unit Tests werden mit eingabe "t" in seriellem Monitor gestartet
+  if (Serial.available()) {
+        char command = Serial.read();
+        if (command == 't' && !runTests) { // Nur starten, wenn Tests nicht aktiv sind
+            Serial.println("Starting unit tests...");
+            runTests = true;
+            TestRunner::run(); // Führt Tests aus
+            Serial.println("Tests abgeschlossen. Zurück zur normalen Steuerung.");
+            runTests = false; // Nach Tests zurück zur normalen Steuerung
+        }
+    }
+  if (!runTests) {
   if (BP32.update()) {
     for (auto ctl : myControllers) {
       if (ctl && ctl->isConnected()) {
@@ -213,8 +255,8 @@ void loop() {
   }
 
   delay(10);
+  }
 }
-
 double mapDouble(double x, double in_min, double in_max, double out_min, double out_max) {
   return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
