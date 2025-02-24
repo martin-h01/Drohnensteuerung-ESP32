@@ -10,9 +10,9 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
 
 ### 📋 Voraussetzungen  
 
-- **Mikrocontroller:** *Platzhalter für verwendeten Mikrocontroller*  
-- **Entwicklungsumgebung:** *Platzhalter für Software (z. B. Arduino IDE, PlatformIO, etc.)*  
-- **Bibliotheken:** *Platzhalter für benötigte Bibliotheken (z. B. Servo, Wire, etc.)*  
+- **Mikrocontroller:** *ESP32 - Wroom32*  
+- **Entwicklungsumgebung:** *Arduino IDE oder PlatformIO*  
+- **Controller:** *Bluetooth Gaming Controller (Xbox, Playstation, Nintendo etc.)*  
 
 ### 💻 Einrichtung  
 
@@ -31,7 +31,7 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
    * Adafruit_Sensor 
    * WiFi 
    * AsyncTCP 
-   * ESPAsyncWeServer 
+   * ESPAsyncWebServer 
 
 4. **Code auf den Mikrocontroller hochladen**  
    *Platzhalter für Anleitung zum Hochladen des Codes (z. B. in der Arduino IDE oder über die CLI)*  
