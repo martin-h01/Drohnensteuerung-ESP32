@@ -33,7 +33,7 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
 
 ---
 
-## 🧪 Tests (Platzhalter)  
+## 🧪 Tests   
 
 Im Sketch sind mehrere Tests direkt implementiert, die manuell gestartet werden können, wenn der Microcontroller mit einem Rechner verbunden ist auf welchem die Arduino IDE läuft. Die Ausgabe erfolgt über den seriellen Monitor
    
