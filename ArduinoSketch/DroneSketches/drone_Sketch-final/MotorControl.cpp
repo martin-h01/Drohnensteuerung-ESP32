@@ -43,8 +43,8 @@ void MotorControl::updateMotorSpeeds(int motorSpeed15, int motorSpeed22, int mot
   ledcWrite(pwmChannel2, motorSpeed22);
   ledcWrite(pwmChannel3, motorSpeed13);
   ledcWrite(pwmChannel4, motorSpeed32);
-  Logger::log("Motor speeds updated: 15=" + String(motorSpeed15) +
-              ", 22=" + String(motorSpeed22) +
-              ", 13=" + String(motorSpeed13) +
-              ", 32=" + String(motorSpeed32));
+  Logger::log("Motor speeds updated: Motor1: " + String(motorSpeed15) +
+              ", Motor2: " + String(motorSpeed22) +
+              ", Motor3: " + String(motorSpeed13) +
+              ", Motor4: " + String(motorSpeed32));
 }
