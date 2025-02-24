@@ -50,6 +50,8 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
 
 ## 🧪 Tests   
 
+**test Branch aufrufen und die entsprechende Sketch Datei (.ino) öffnen bzw. hochladen**
+
 Im Sketch sind mehrere Tests direkt implementiert, die manuell gestartet werden können, wenn der Microcontroller mit einem Rechner verbunden ist auf welchem die Arduino IDE läuft. Die Ausgabe erfolgt über den seriellen Monitor
    
    - Unittest für die Controllerautentisierung über eine simulierte falsche MAC-Adresse und eine richtige MAC-Adresse (start über Eingabe "t")
