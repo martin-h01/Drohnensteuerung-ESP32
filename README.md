@@ -24,7 +24,8 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
    ```
 
 2. **Arduino-Sketch Dateiöffnen**  
-   *    drohnenprojekt/ArduinoSketch/DroneSketches/drone_Sketch-final.ino *  
+   *    In der main Branch zu -->
+   *    drohnenprojekt/ArduinoSketch/DroneSketches/drone_Sketch-final.ino   
 
 3. **Benötigte Bibliotheken installieren**  
    * Bluepad32 
