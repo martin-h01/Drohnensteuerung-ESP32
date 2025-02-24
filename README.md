@@ -38,7 +38,13 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
    Können über die ArduinoIDE Bibliotheksverwalter installiert werden
 
 4. **Code auf den Mikrocontroller hochladen**  
-   *Platzhalter für Anleitung zum Hochladen des Codes (z. B. in der Arduino IDE oder über die CLI)*  
+   
+   - [ ] 1. In der Boardverwaltung esp32 by Espressif Systems (ver 3.0.7) installieren.
+   - [ ] 2. In der Boardverwaltung esp32_bluepad32 by Ricardo Quesada (ver 4.1.0) installieren.
+   - [ ] 3. In der ArdudinoIDE unter dem Reiter Werkzeuge --> Board --> esp32_bluepad32 --> "DOIT ESP32 DEVKIT V1" auswählen.
+   - [ ] 4. Nun den richtigen Port auswählen unter dem Reiter Werkzeuge --> Port --> "COM Port/ Port".
+   - [ ] 5. Sketch hochladen und dabei die BOOT Taste des ESPs beim Kompilierungsprozess gedrückt halten danach loslassen.
+   - [ ] FERTIG
 
 ---
 
