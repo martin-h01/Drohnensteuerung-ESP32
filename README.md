@@ -56,7 +56,8 @@ Im Sketch sind mehrere Tests direkt implementiert, die manuell gestartet werden 
    
    - Unittest für die Controllerautentisierung über eine simulierte falsche MAC-Adresse und eine richtige MAC-Adresse (start über Eingabe "t")
    - Integrationstets für die Motorsteuerung, bei welchem die Motoren testweise für 2 sekunden angesteuert werden. (start über Eingabe "m")
-   - Funktionstest des Failsafe-Mechanismus bei welchem die Zeitüberschreitung seit der letzten Controllereingabe simuliert wird und die Motoren somit gestoppt werden. (start über Eingabe "f" )
+   - Funktionstest des Failsafe-Mechanismus bei welchem die Zeitüberschreitung seit der letzten Controllereingabe simuliert wird und die Motoren somit gestoppt werden.
+     (start über Eingabe "f" )
 
 Nach dem jeweiligen Testdurchlauf wird automatisch wieder in den normalen Drohnenbetrieb gewechselt.
 
