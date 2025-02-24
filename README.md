@@ -33,6 +33,8 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
    * AsyncTCP 
    * ESPAsyncWebServer 
 
+   Können über die ArduinoIDE Bibliotheksverwalter installiert werden
+
 4. **Code auf den Mikrocontroller hochladen**  
    *Platzhalter für Anleitung zum Hochladen des Codes (z. B. in der Arduino IDE oder über die CLI)*  
 
