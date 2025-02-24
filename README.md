@@ -12,6 +12,7 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
 
 - **Mikrocontroller:** *ESP32 - Wroom32*  
 - **Entwicklungsumgebung:** [ArduinoIDE](https://www.arduino.cc/en/software) oder *PlatformIO*  
+- **USB-Treiber:** [CP210x USB-Treiber](https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers?tab=downloads)
 - **Controller:** *Bluetooth Gaming Controller (Xbox, Playstation, Nintendo etc.)*   
 
 ### 💻 Einrichtung  
