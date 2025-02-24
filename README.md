@@ -26,13 +26,12 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
    *Platzhalter für den Dateipfad oder den Namen des Sketches*  
 
 3. **Benötigte Bibliotheken installieren**  
-   * -Bluepad32 *
-   * -Adafruit_MPU6050 *
-   * -Adafruit_Sensor *
-   * -WiFi *
-   * -AsyncTCP *
-   * -ESPAsyncWeServer *
--
+   * Bluepad32 
+   * Adafruit_MPU6050 
+   * Adafruit_Sensor 
+   * WiFi 
+   * AsyncTCP 
+   * ESPAsyncWeServer 
 
 4. **Code auf den Mikrocontroller hochladen**  
    *Platzhalter für Anleitung zum Hochladen des Codes (z. B. in der Arduino IDE oder über die CLI)*  
