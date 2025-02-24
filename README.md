@@ -35,15 +35,13 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
 
 ## 🧪 Tests (Platzhalter)  
 
-Die Teststrategie für dieses Projekt wird noch definiert.  
-Geplante Testmethoden könnten beinhalten:  
+Im Sketch sind mehrere Tests direkt implementiert, die manuell gestartet werden können, wenn der Microcontroller mit einem Rechner verbunden ist auf welchem die Arduino IDE läuft. Die Ausgabe erfolgt über den seriellen Monitor
+   
+   - Unittest für die Controllerautentisierung über eine simulierte falsche MAC-Adresse und eine richtige MAC-Adresse (start über Eingabe "t")
+   - Integrationstets für die Motorsteuerung, bei welchem die Motoren testweise für 2 sekunden angesteuert werden. (start über Eingabe "m")
+   - Funktionstest des Failsafe-Mechanismus bei welchem die Zeitüberschreitung seit der letzten Controllereingabe simuliert wird und die Motoren somit gestoppt werden. (start über Eingabe "f" )
 
-- Unit-Tests für einzelne Code-Module  
-- Funktionstests der Motorsteuerung  
-- Kommunikationstests mit Sensoren  
-- Integrationstests für das Gesamtsystem  
-
-Sobald konkrete Tests implementiert sind, wird dieser Abschnitt entsprechend aktualisiert.  
+Nach dem jeweiligen Testdurchlauf wird automatisch wieder in den normalen Drohnenbetrieb gewechselt.
 
 ---
 
