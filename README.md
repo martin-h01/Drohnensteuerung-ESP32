@@ -11,8 +11,8 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
 ### 📋 Voraussetzungen  
 
 - **Mikrocontroller:** *ESP32 - Wroom32*  
-- **Entwicklungsumgebung:** *Arduino IDE oder PlatformIO*  
-- **Controller:** *Bluetooth Gaming Controller (Xbox, Playstation, Nintendo etc.)*  
+- **Entwicklungsumgebung:** [Arduino IDE](https://www.arduino.cc/en/software) oder *PlatformIO*  
+- **Controller:** *Bluetooth Gaming Controller (Xbox, Playstation, Nintendo etc.)*   
 
 ### 💻 Einrichtung  
 
