@@ -311,7 +311,6 @@ void loop() {
 
 /*
 Hinweise:
-- Der ESP32 nutzt keine Webserver-Funktionalität mehr – alle Meldungen werden über den Serial Monitor ausgegeben.
 - Die automatische Kalibrierung sammelt 100 Samples, um Offsets zu berechnen und so auch eine nicht perfekte Montage des Gyroskops zu kompensieren.
 - Bei der Lenkung werden additive Korrekturen eingesetzt:
     • Bei links: Motor 15 und 22 werden um einen Betrag (proportional zum Stickwert) reduziert.
