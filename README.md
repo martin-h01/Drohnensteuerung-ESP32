@@ -34,6 +34,7 @@ Die Idee, eine eigene Minidrohne zu bauen, entstand aus der Kombination von Neug
    * WiFi 
    * AsyncTCP 
    * ESPAsyncWebServer 
+   * AUnit
 
    Können über die ArduinoIDE Bibliotheksverwalter installiert werden
 
