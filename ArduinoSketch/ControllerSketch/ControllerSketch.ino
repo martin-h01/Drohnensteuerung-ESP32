@@ -5,6 +5,11 @@
 #define MOTOR_PIN2 22 // Motor 2 an Pin 22 ul
 #define MOTOR_PIN3 13 // Motor 3 an Pin 13 vr
 #define MOTOR_PIN4 32 // Motor 4 an Pin 34 ur
+
+// Gyroskop
+#define SDA_PIN 14   // I2C SDA
+#define SCL_PIN 5    // I2C SCL
+#define INT_PIN 16   // INT-Pin
  
 
 //    ^ ->  USB - Port
